@@ -1,30 +1,25 @@
-import {
-  clerkMiddleware,
-  ClerkMiddlewareOptions,
-  createRouteMatcher,
-} from "@clerk/nextjs/server";
-import { NextFetchEvent, NextRequest } from "next/server";
+import { getWorkspaceUrl } from "@/lib/workspace-config";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+
 const isProtectedRoute = createRouteMatcher(["/documents(.*)"]);
-const clerkHandler = async (
-  auth: { protect: () => Promise<void> },
-  req: NextRequest
-) => {
-  if (isProtectedRoute(req)) {
-    await auth.protect();
-  }
-  console.log("Middleware sau auth");
-};
 
-export default function proxy(
-  request: NextRequest,
-  event: NextFetchEvent
-) {
-  console.log("Middle trước auth");
+const clerk = clerkMiddleware(
+  async (auth, request) => {
+    if (isProtectedRoute(request)) {
+      await auth.protect();
+    }
+  },
+  {
+    signInUrl:
+      process.env.CLERK_SIGN_IN_URL ||
+      process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ||
+      "/auth/login",
+  },
+);
 
-  return clerkMiddleware(clerkHandler as ClerkMiddlewareOptions)(
-    request,
-    event
-  );
+export default function proxy(request: NextRequest, event: NextFetchEvent) {
+  return getWorkspaceUrl() ? clerk(request, event) : NextResponse.next();
 }
 
 export const config = {

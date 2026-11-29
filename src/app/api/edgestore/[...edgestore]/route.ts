@@ -1,5 +1,8 @@
 import { initEdgeStore } from '@edgestore/server';
 import { createEdgeStoreNextHandler } from '@edgestore/server/adapters/next/app';
+import { auth } from '@clerk/nextjs/server';
+import type { NextRequest } from 'next/server';
+import { getWorkspaceUrl, isStorageConfigured } from '@/lib/workspace-config';
 
 const es = initEdgeStore.create();
 
@@ -14,9 +17,24 @@ const edgeStoreRouter = es.router({
         }),
 });
 
-const handler = createEdgeStoreNextHandler({
-    router: edgeStoreRouter,
-});
+const storageHandler = isStorageConfigured()
+    ? createEdgeStoreNextHandler({ router: edgeStoreRouter })
+    : undefined;
+
+async function handler(request: NextRequest) {
+    if (!storageHandler || !getWorkspaceUrl()) {
+        return Response.json({ error: 'File storage is not configured' }, { status: 503 });
+    }
+
+    if (request.nextUrl.pathname !== '/api/edgestore/health') {
+        const { userId } = await auth();
+        if (!userId) {
+            return Response.json({ error: 'Sign in to use file storage' }, { status: 401 });
+        }
+    }
+
+    return storageHandler(request);
+}
 
 export { handler as GET, handler as POST };
 

@@ -1,22 +1,49 @@
 "use client";
 
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
-import { ConvexProvider, ConvexReactClient } from "convex/react";
+import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
-import { ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
-const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
+const WorkspaceContext = createContext(false);
 
-export function ConvexClientProvider({ children }: { children: ReactNode }) {
+export function useWorkspaceConfigured() {
+  return useContext(WorkspaceContext);
+}
+
+function ConnectedWorkspace({
+  children,
+  convexUrl,
+}: {
+  children: ReactNode;
+  convexUrl: string;
+}) {
+  const [convex] = useState(() => new ConvexReactClient(convexUrl));
+
   return (
-    <ConvexProvider client={convex}>
-      <ClerkProvider
-        publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}
-      >
-        <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+    <ClerkProvider
+      signInUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL || "/auth/login"}
+      signUpUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL || "/auth/register"}
+    >
+      <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+        <WorkspaceContext.Provider value={true}>
           {children}
-        </ConvexProviderWithClerk>
-      </ClerkProvider>
-    </ConvexProvider>
+        </WorkspaceContext.Provider>
+      </ConvexProviderWithClerk>
+    </ClerkProvider>
   );
+}
+
+export function ConvexClientProvider({
+  children,
+  convexUrl,
+}: {
+  children: ReactNode;
+  convexUrl?: string;
+}) {
+  if (!convexUrl) {
+    return children;
+  }
+
+  return <ConnectedWorkspace convexUrl={convexUrl}>{children}</ConnectedWorkspace>;
 }

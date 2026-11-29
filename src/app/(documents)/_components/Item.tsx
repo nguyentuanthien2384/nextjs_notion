@@ -53,16 +53,17 @@ export default function Item({
     const promise = mutateDocument({
       title: "Untitled",
       parentDocument: id,
+    }).then((documentId) => {
+      if (!expanded) {
+        onExpand?.();
+      }
+      router.push(`/documents/${documentId}`);
     });
     toast.promise(promise, {
       loading: "Creating a note...",
       success: "Note created successfully",
       error: "Failed to create note",
     });
-    if (!expanded) {
-      onExpand?.();
-    }
-    router.push(`/documents/${id}`);
   };
 
   const handleArchive = (e: React.MouseEvent) => {

@@ -12,6 +12,14 @@ export const create = mutation({
       throw new Error("Unauthorized");
     }
     const userId = identity.subject;
+
+    if (args.parentDocument) {
+      const parent = await ctx.db.get(args.parentDocument);
+      if (!parent || parent.userId !== userId || parent.isArchived) {
+        throw new Error("Parent document is unavailable");
+      }
+    }
+
     return ctx.db.insert("documents", {
       title: args.title,
       userId,
@@ -128,11 +136,16 @@ export const restore = mutation({
       throw new Error("Unauthorized");
     }
 
-    const document = await ctx.db.patch(args.id, {
-      isArchived: false,
-    });
+    const parent = existingDocument.parentDocument
+      ? await ctx.db.get(existingDocument.parentDocument)
+      : null;
 
-    return document;
+    return ctx.db.patch(args.id, {
+      isArchived: false,
+      parentDocument: parent?.userId === userId && !parent.isArchived
+        ? parent._id
+        : undefined,
+    });
   },
 });
 
@@ -154,8 +167,11 @@ export const remove = mutation({
       throw new Error("Unauthorized");
     }
 
-    const document = await ctx.db.delete(args.id);
-    return document;
+    if (!existingDocument.isArchived) {
+      throw new Error("Move the document to Trash before deleting it");
+    }
+
+    return ctx.db.delete(args.id);
   },
 });
 
@@ -181,29 +197,27 @@ export const getSearch = query({
 });
 
 export const getById = query({
-  args: { id: v.id("documents") },
+  args: { id: v.string() },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    const document = await ctx.db.get(args.id);
-    if (!document) {
-      throw new Error("Document not found");
-    }
-
-    if (document.isPublished && !document.isArchived) {
-      return document;
-    }
-
     if (!identity) {
-      throw new Error("Not authenticated");
+      return null;
     }
 
-    if (document.userId !== identity.subject) {
-      throw new Error("Unauthorized");
-    }
+    const id = ctx.db.normalizeId("documents", args.id);
+    const document = id ? await ctx.db.get(id) : null;
+    return document?.userId === identity.subject ? document : null;
+  },
+});
 
-    return document;
-  }
-})
+export const getPublishedById = query({
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("documents", args.id);
+    const document = id ? await ctx.db.get(id) : null;
+    return document?.isPublished && !document.isArchived ? document : null;
+  },
+});
 
 export const update = mutation({
   args: {

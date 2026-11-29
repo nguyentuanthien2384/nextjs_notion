@@ -1,51 +1,62 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { useWorkspaceConfigured } from "@/components/providers/ConvexClientProvider";
 import Link from "next/link";
 import { ModeToggle } from "./ModeToggle";
-import { useConvexAuth } from "convex/react";
-import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import { SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 
 export default function NavBar() {
-  const { isAuthenticated, isLoading } = useConvexAuth();
-  const { user } = useUser();
+  const isConfigured = useWorkspaceConfigured();
 
   return (
     <div className="flex gap-3 items-center justify-center mt-3 sm:mt-0">
-      {isLoading ? (
-        <LoadingSpinner />
+      {isConfigured ? (
+        <AccountLinks />
       ) : (
         <>
-          {!isAuthenticated ? (
-            <SignInButton mode="modal">
-              <div className="flex gap-3 items-center">
-                <Button
-                  className="cursor-pointer rounded-[5px]"
-                  variant={"outline"}
-                >
-                  Login
-                </Button>
-                <Button className="rounded-[5px] cursor-pointer">
-                  Get Jotion Free
-                </Button>
-              </div>
-            </SignInButton>
-          ) : (
-            <>
-              <span>Hi, {user?.fullName}</span>
-              <Button
-                className="cursor-pointer rounded-[5px]"
-                asChild
-                variant={"outline"}
-              >
-                <Link href="/documents">Enter Jotion</Link>
-              </Button>
-              <UserButton />
-            </>
-          )}
+          <Button asChild variant="outline" className="rounded-[5px]">
+            <Link href="/auth/login">Login</Link>
+          </Button>
+          <Button asChild className="rounded-[5px]">
+            <Link href="/auth/register">Get Jotion Free</Link>
+          </Button>
         </>
       )}
       <ModeToggle />
     </div>
+  );
+}
+
+function AccountLinks() {
+  const { isLoaded, isSignedIn, user } = useUser();
+
+  if (!isLoaded) {
+    return <LoadingSpinner />;
+  }
+
+  if (isSignedIn) {
+    return (
+      <>
+        <span>Hi, {user.fullName}</span>
+        <Button asChild variant="outline" className="rounded-[5px]">
+          <Link href="/documents">Enter Jotion</Link>
+        </Button>
+        <UserButton />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SignInButton mode="modal" fallbackRedirectUrl="/documents">
+        <Button variant="outline" className="cursor-pointer rounded-[5px]">
+          Login
+        </Button>
+      </SignInButton>
+      <SignUpButton mode="modal" fallbackRedirectUrl="/documents">
+        <Button className="cursor-pointer rounded-[5px]">Get Jotion Free</Button>
+      </SignUpButton>
+    </>
   );
 }

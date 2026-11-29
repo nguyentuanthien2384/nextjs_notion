@@ -1,5 +1,5 @@
 import { useCoverImage } from "@/app/hooks/useCoverImage";
-import { Dialog, DialogContent, DialogHeader } from "../ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { UploaderProvider, UploadFn } from "../upload/uploader-provider";
 import { SingleImageDropzone } from "../upload/single-image";
 import { useEdgeStore } from "@/lib/edgestore";
@@ -11,11 +11,15 @@ import { Id } from "../../../convex/_generated/dataModel";
 
 export default function CoverImageModal() {
   const coverImage = useCoverImage();
-  const { edgestore } = useEdgeStore();
+  const edgestore = useEdgeStore();
   const update = useMutation(api.documents.update);
   const params = useParams();
   const uploadFn: UploadFn = React.useCallback(
     async ({ file, onProgressChange, signal }) => {
+      if (!edgestore || typeof params.id !== "string") {
+        throw new Error("Cover uploads are unavailable");
+      }
+
       const res = await edgestore.publicFiles.upload({
         file,
         signal,
@@ -36,11 +40,16 @@ export default function CoverImageModal() {
     },
     [edgestore, coverImage, params.id, update],
   );
+
+  if (!edgestore) {
+    return null;
+  }
+
   return (
     <Dialog open={coverImage.isOpen} onOpenChange={coverImage.onClose}>
       <DialogContent>
         <DialogHeader>
-          <h2 className="font-semibold text-lg text-center">Cover Image</h2>
+          <DialogTitle className="text-center">Cover Image</DialogTitle>
         </DialogHeader>
         <UploaderProvider uploadFn={uploadFn} autoUpload>
           <SingleImageDropzone

@@ -1,13 +1,16 @@
 "use client";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { Button } from "@/components/ui/button";
-import { useConvexAuth } from "convex/react";
+import { useWorkspaceConfigured } from "@/components/providers/ConvexClientProvider";
 import { ArrowRight } from "lucide-react";
-import { SignInButton } from "@clerk/nextjs";
+import { SignUpButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 
+const actionClassName = "rounded-[5px] py-3 px-5 cursor-pointer";
+
 export default function Heading() {
-  const { isAuthenticated, isLoading } = useConvexAuth();
+  const isConfigured = useWorkspaceConfigured();
+
   return (
     <div className="max-w-3xl mx-auto text-center">
       <h1 className="text-3xl font-bold sm:text-5xl md:text-6xl">
@@ -18,30 +21,45 @@ export default function Heading() {
         Jotion is the connected workspace where <br /> better, faster work
         happens.
       </p>
-      {isLoading ? (
-        <div className="flex justify-center">
-          <LoadingSpinner />
-        </div>
-      ) : isAuthenticated ? (
-        <Button
-          size={null}
-          className="rounded-[5px] py-3 px-5 cursor-pointer"
-          asChild
-        >
-          <Link href={`/documents`}>
-            Enter Jotion <ArrowRight />
+      {isConfigured ? (
+        <WorkspaceAction />
+      ) : (
+        <Button asChild size={null} className={actionClassName}>
+          <Link href="/auth/register">
+            Get Jotion Free <ArrowRight />
           </Link>
         </Button>
-      ) : (
-        <SignInButton mode="modal">
-          <Button
-            size={null}
-            className="rounded-[5px] py-3 px-5 cursor-pointer"
-          >
-            Get Jotion Free <ArrowRight />
-          </Button>
-        </SignInButton>
       )}
     </div>
+  );
+}
+
+function WorkspaceAction() {
+  const { isLoaded, isSignedIn } = useAuth();
+
+  if (!isLoaded) {
+    return (
+      <div className="flex justify-center">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (isSignedIn) {
+    return (
+      <Button asChild size={null} className={actionClassName}>
+        <Link href="/documents">
+          Enter Jotion <ArrowRight />
+        </Link>
+      </Button>
+    );
+  }
+
+  return (
+    <SignUpButton mode="modal" fallbackRedirectUrl="/documents">
+      <Button size={null} className={actionClassName}>
+        Get Jotion Free <ArrowRight />
+      </Button>
+    </SignUpButton>
   );
 }

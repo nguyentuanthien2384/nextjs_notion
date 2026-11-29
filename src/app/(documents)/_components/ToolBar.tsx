@@ -4,26 +4,23 @@ import IconPicker from "./IconPicker";
 import { ImageIcon, Smile, X } from "lucide-react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
-import { debounce } from "@/utils/utils";
-import { InputEvent } from "react";
 import { useCoverImage } from "@/app/hooks/useCoverImage";
+import { useEdgeStore } from "@/lib/edgestore";
+import { TitleInput } from "./Title";
 
 type ToolBarProps = {
   initData: Doc<"documents">;
   preview?: boolean;
 };
+
+const titleClassName =
+  "font-bold text-[#3F3F3F] dark:text-[#cfcfcf] text-5xl whitespace-pre-wrap break-words";
+
 export default function ToolBar({ initData, preview }: ToolBarProps) {
   const update = useMutation(api.documents.update);
   const removeIcon = useMutation(api.documents.removeIcon);
   const coverImage = useCoverImage();
-  const handleChange = debounce((e: InputEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLDivElement;
-    const title = target.innerText.trim();
-    update({
-      id: initData._id,
-      title,
-    });
-  });
+  const edgestore = useEdgeStore();
 
   const handleIconSelect = (icon: string) => {
     update({
@@ -73,7 +70,7 @@ export default function ToolBar({ initData, preview }: ToolBarProps) {
             </Button>
           </IconPicker>
         )}
-        {!initData.coverImage && !preview && (
+        {!initData.coverImage && !preview && edgestore && (
           <Button
             className="text-muted-foreground text-xs"
             variant={"outline"}
@@ -85,12 +82,15 @@ export default function ToolBar({ initData, preview }: ToolBarProps) {
           </Button>
         )}
       </div>
-      <div
-        contentEditable={!preview}
-        className="outline-none font-bold text-[#3F3F3F] dark:text-[#cfcfcf] text-5xl break-words"
-        dangerouslySetInnerHTML={{ __html: initData.title }}
-        onInput={handleChange}
-      />
+      {preview ? (
+        <h1 className={titleClassName}>{initData.title}</h1>
+      ) : (
+        <TitleInput
+          key={initData._id}
+          initData={initData}
+          className={`block w-full ${titleClassName}`}
+        />
+      )}
     </div>
   );
 }

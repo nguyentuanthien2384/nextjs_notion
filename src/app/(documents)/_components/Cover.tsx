@@ -8,6 +8,7 @@ import { api } from "../../../../convex/_generated/api";
 import { useParams } from "next/navigation";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { useEdgeStore } from "@/lib/edgestore";
+import { toast } from "sonner";
 
 type CoverProps = {
   url?: string;
@@ -17,14 +18,18 @@ export default function Cover({ url, preview }: CoverProps) {
   const coverImage = useCoverImage();
   const params = useParams();
   const removeCover = useMutation(api.documents.removeCoverImage);
-  const { edgestore } = useEdgeStore();
+  const edgestore = useEdgeStore();
   const onRemove = async () => {
-    await edgestore.publicFiles.delete({
-      url: url!,
-    });
-    await removeCover({
-      id: params.id as Id<"documents">,
-    });
+    if (!edgestore || !url) {
+      return;
+    }
+
+    try {
+      await edgestore.publicFiles.delete({ url });
+      await removeCover({ id: params.id as Id<"documents"> });
+    } catch {
+      toast.error("Could not remove the cover image");
+    }
   };
   return (
     <div
@@ -35,8 +40,8 @@ export default function Cover({ url, preview }: CoverProps) {
         url && "bg-muted",
       )}
     >
-      {url && <Image src={url} fill alt="Cover" className="object-cover" />}
-      {url && !preview && (
+      {url && <Image src={url} fill sizes="100vw" alt="Cover" className="object-cover" />}
+      {url && !preview && edgestore && (
         <div className="right-5 bottom-5 absolute flex items-center gap-x-2 opacity-0 group-hover:opacity-100">
           <Button
             className="text-muted-foreground text-xs"

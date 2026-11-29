@@ -2,26 +2,32 @@
 
 import dynamic from "next/dynamic";
 import { Id } from "../../../../convex/_generated/dataModel";
-import { useMemo } from "react";
 import Cover from "@/app/(documents)/_components/Cover";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import ToolBar from "@/app/(documents)/_components/ToolBar";
 
+const Editor = dynamic(() => import("@/app/(documents)/_components/Editor"), {
+  ssr: false,
+});
+
 type DocumentProps = {
   id: Id<"documents">;
 };
+
 export default function Document({ id }: DocumentProps) {
-  const document = useQuery(api.documents.getById, {
+  const document = useQuery(api.documents.getPublishedById, {
     id,
   });
-  const Editor = useMemo(
-    () => dynamic(() => import(`@/app/(documents)/_components/Editor`)),
-    [],
-  );
-  if (!document) {
-    return null;
+
+  if (document === undefined) {
+    return <p className="p-6" role="status">Loading page…</p>;
   }
+
+  if (document === null) {
+    return <p className="p-6">This published page is unavailable.</p>;
+  }
+
   return (
     <div>
       <Cover url={document.coverImage} preview={true} />
@@ -29,11 +35,7 @@ export default function Document({ id }: DocumentProps) {
         <ToolBar initData={document} preview={true} />
       </div>
       <div className="mx-auto mt-5 px-3 pb-40 md:max-w-3xl lg:max-w-5xl">
-        <Editor
-          initContent={document.content}
-          onChange={() => {}}
-          editable={false}
-        />
+        <Editor key={id} initContent={document.content} editable={false} />
       </div>
     </div>
   );

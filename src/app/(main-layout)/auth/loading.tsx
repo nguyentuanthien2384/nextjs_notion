@@ -1,7 +1,10 @@
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
+
 export default function Loading() {
   return (
-    <div>
-      <h1 className="text-3xl">Loading...</h1>
+    <div role="status">
+      <LoadingSpinner size={32} aria-hidden="true" />
+      <span className="sr-only">Loading authentication…</span>
     </div>
   );
 }
